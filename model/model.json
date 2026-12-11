@@ -1,0 +1,16 @@
+{
+  "target": "Price_lakh",
+  "age_reference_year": 2020,
+  "baseline_model": "Alto",
+  "intercept": 14.498632355868155,
+  "coefficients": {
+    "Age": -0.678600279136672,
+    "KM_k": -0.011764573680408008,
+    "CNG": -0.10217103546155926,
+    "Model_City IVTEC": 5.21202578704515,
+    "Model_Civic": 8.93310923359824,
+    "Model_Corolla GLI": 6.830341028855863,
+    "Model_Cultus VXR": 0.2579533815895078,
+    "Model_Mehran VXR": -2.975750018245405
+  }
+}

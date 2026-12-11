@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>WheelWorth – Used Car Price Predictor</title>
+  <meta name="description" content="Predict used car prices in Pakistan with an interactive linear regression model. See exactly which features drive the price.">
+  <link rel="icon" href="/static/Images/wheel.webp" type="image/webp">
+  <link rel="stylesheet" href="/static/style.css">
+  <script>document.documentElement.classList.add('js');</script>
+</head>
+<body>
+
+<header class="nav">
+  <div class="nav-inner">
+    <!-- WRONG: This links the text/brand directly to the image file -->
+    <a class="brand" href="#top">
+      <img class="logo-img" src="/static/Images/wheel.webp" alt="WheelWorth logo" width="32" height="32">
+      WheelWorth <b>PK</b>
+    </a>
+    <nav class="links">
+      <a href="#predict">Predict</a>
+      <a href="#why">Why this price</a>
+      <a href="#trends">Trends</a>
+      <a href="#compare">Compare</a>
+      <a href="#how">How it works</a>
+    </nav>
+    <button id="theme" class="icon-btn" aria-label="Toggle light / dark theme" title="Toggle theme">☾</button>
+  </div>
+</header>
+
+<section class="hero wrap" id="top">
+  <span class="pill">Linear regression · FastAPI · Live predictions</span>
+  <h1>Know what your <span class="grad">used car</span> is really worth.</h1>
+  <p class="lead">Choose a model, set its age and mileage, and watch the price update instantly.
+     Every feature the model uses is shown, charted and explained.</p>
+  <div class="stats">
+    <div><b id="statModels">6</b><span>car models</span></div>
+    <div><b id="statFeatures">8</b><span>model features</span></div>
+    <div><b>Live</b><span>API predictions</span></div>
+  </div>
+</section>
+
+<main>
+  <!-- ============ PREDICT ============ -->
+  <section id="predict" class="wrap grid-2 reveal">
+    <div class="card controls">
+      <div class="card-head"><h2>Your car</h2><button id="reset" class="ghost">Reset</button></div>
+
+      <label class="lbl">Car model</label>
+      <div id="chips" class="chips" role="radiogroup" aria-label="Car model"></div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="age">Age</label>
+          <div class="num"><input id="ageNum" type="number" min="0" max="40" step="1" aria-label="Age in years"><span>years</span></div>
+        </div>
+        <input id="age" type="range" min="0" max="20" step="1" value="5">
+        <div class="ticks"><span>New</span><span>10</span><span>20 yrs</span></div>
+      </div>
+
+      <div class="field">
+        <div class="field-top">
+          <label for="km">Mileage</label>
+          <div class="num"><input id="kmNum" type="number" min="0" max="1000000" step="1000" aria-label="Kilometres driven"><span>km</span></div>
+        </div>
+        <input id="km" type="range" min="0" max="300000" step="5000" value="60000">
+        <div class="ticks"><span>0</span><span>150k</span><span>300k km</span></div>
+      </div>
+
+      <label class="switch">
+        <input id="cng" type="checkbox">
+        <span class="track"></span>
+        <span class="switch-text"><b>CNG kit fitted</b><small>Aftermarket gas conversion</small></span>
+      </label>
+    </div>
+
+    <div class="card result">
+      <div class="card-head"><h2>Estimated price</h2><span id="live" class="live"><i></i>Live</span></div>
+      <div class="price" aria-live="polite">
+        <span id="lakh" class="price-big">–</span><span class="unit">lakh PKR</span>
+      </div>
+      <div id="pkr" class="pkr">&nbsp;</div>
+      <div id="notice" class="notice" hidden>The linear model extrapolates below zero for these inputs, so the price is shown as 0.</div>
+      <div id="vsAlto" class="vs"></div>
+
+      <h3 class="mini">What moves the price</h3>
+      <div id="rules" class="rules"></div>
+
+      <p class="fine">Estimates come from a linear regression model. Results outside typical ages and mileages are less reliable.</p>
+    </div>
+  </section>
+
+  <!-- ============ WHY ============ -->
+  <section id="why" class="wrap reveal">
+    <div class="sec-head">
+      <span class="eyebrow">Explainability</span>
+      <h2>Why this price?</h2>
+      <p>The price is built step by step. Start from the base price, then add or subtract the effect of each feature.</p>
+    </div>
+    <div class="grid-2 wide-left">
+      <div class="card">
+        <div class="card-head"><h3>Price build-up (lakh PKR)</h3></div>
+        <div class="chart-box"><canvas id="cWaterfall"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>All features used</h3></div>
+        <div class="table-wrap">
+          <table id="ftable">
+            <thead><tr><th>Feature</th><th class="r">Input</th><th class="r">Coefficient</th><th>Effect (lakh)</th></tr></thead>
+            <tbody></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ TRENDS ============ -->
+  <section id="trends" class="wrap reveal">
+    <div class="sec-head">
+      <span class="eyebrow">Trends</span>
+      <h2>How age and mileage change the price</h2>
+      <p>Every line is a car model. The glowing dot is your car. <b>Click anywhere on a chart</b> to move your car to that point.</p>
+    </div>
+    <div class="seg" id="trendMode" role="tablist">
+      <button class="on" data-mode="all">All models</button>
+      <button data-mode="selected">Selected model only</button>
+    </div>
+    <div class="grid-2">
+      <div class="card">
+        <div class="card-head"><h3>Price vs. age</h3><small>mileage &amp; CNG held at your values</small></div>
+        <div class="chart-box tall"><canvas id="cAge"></canvas></div>
+      </div>
+      <div class="card">
+        <div class="card-head"><h3>Price vs. mileage</h3><small>age &amp; CNG held at your values</small></div>
+        <div class="chart-box tall"><canvas id="cKm"></canvas></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============ COMPARE ============ -->
+  <section id="compare" class="wrap reveal">
+    <div class="sec-head">
+      <span class="eyebrow">Compare</span>
+      <h2>Same age and mileage, different cars</h2>
+      <p>Click a bar to switch to that model.</p>
+    </div>
+    <div class="card">
+      <div class="chart-box"><canvas id="cCompare"></canvas></div>
+    </div>
+  </section>
+
+  <!-- ============ HOW ============ -->
+  <section id="how" class="wrap reveal">
+    <div class="sec-head">
+      <span class="eyebrow">Under the hood</span>
+      <h2>How the model works</h2>
+      <p>A multiple linear regression: the price is a base value plus a weighted sum of features.</p>
+    </div>
+    <div class="card eq-card">
+      <div class="eq-title">Price (lakh) =</div>
+      <div id="equation" class="equation"></div>
+    </div>
+    <div class="steps">
+      <div class="card step"><span>1</span><h4>You choose</h4><p>Model, age, mileage and CNG are sent to the FastAPI backend.</p></div>
+      <div class="card step"><span>2</span><h4>The model calculates</h4><p>Learned coefficients are multiplied by your inputs and added to the base price.</p></div>
+      <div class="card step"><span>3</span><h4>You see why</h4><p>Charts break the result into each feature's effect, with trends for context.</p></div>
+    </div>
+  </section>
+</main>
+
+<footer class="wrap foot">
+  <div>CarWorth PK · Built with FastAPI &amp; Chart.js · Hosted on Vercel</div>
+  <div class="muted">Predictions are estimates, not valuations.</div>
+</footer>
+
+<div id="toast" class="toast" hidden></div>
+<script src="/static/vendor/chart.umd.js"></script>
+<script src="/static/script.js"></script>
+</body>
+</html>
